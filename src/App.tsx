@@ -1,474 +1,785 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
-import { GraduationCap, BookOpen, Users, Briefcase, Sparkle, ArrowRight, Check, List, MagnifyingGlass, PlayCircle } from '@phosphor-icons/react'
-import en from '../locales/en/common.json'
-import ar from '../locales/ar/common.json'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
+import { en, ar } from './i18n'
+import {
+  ArrowRight,
+  ArrowUp,
+  BookOpen,
+  CaretDown,
+  Check,
+  CheckCircle,
+  Globe,
+  List,
+  MagnifyingGlass,
+  Star,
+  X,
+} from '@phosphor-icons/react'
 
+type Dict = typeof en
 type Lang = 'en' | 'ar'
-type Dict = Record<string, string>
-const dicts: Record<Lang, Dict> = { en: en as Dict, ar: ar as Dict }
+type Legal = 'privacy' | 'terms' | 'cookies' | null
+type TopicKey = keyof typeof en.catalog.topics
 
-function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
+const SLUG = '025-online-learning-platform'
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = ref.current
     if (!el) return
     const io = new IntersectionObserver(
-      (entries) => { entries.forEach((e) => { if (e.isIntersecting) { el.classList.add('is-visible'); io.disconnect() } }) },
-      { threshold: 0.12 },
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            el.classList.add('is-visible')
+            io.disconnect()
+          }
+        })
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -5% 0px' },
     )
     io.observe(el)
     return () => io.disconnect()
   }, [])
-  return <div ref={ref} className={'reveal ' + className}>{children}</div>
-}
-
-function Tagline({ text }: { text: string }) {
-  const ref = useRef<HTMLParagraphElement>(null)
-  const [on, setOn] = useState(false)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const io = new IntersectionObserver(
-      (entries) => { entries.forEach((e) => { if (e.isIntersecting) { setOn(true); io.disconnect() } }) },
-      { threshold: 0.3 },
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-  const words = text.split(' ')
   return (
-    <p ref={ref} className={'heading-2 mx-auto max-w-[680px] text-center ' + (on ? 'tagline-on' : '')}>
-      {words.map((w, i) => (
-        <span key={i} className="tagline-word" style={{ transitionDelay: on ? (i * 70) + 'ms' : '0ms' }}>{w} </span>
-      ))}
-    </p>
-  )
-}
-
-function Field({ label, children, error }: { label: string; children: ReactNode; error?: string }) {
-  return (
-    <label className="block text-start">
-      <span className="body-5 block mb-2">{label}</span>
+    <div ref={ref} className={`reveal min-w-0 ${className}`} style={{ transitionDelay: `${delay}ms` }}>
       {children}
-      {error ? <span className="caption-2 mt-2 block text-red-500">{error}</span> : null}
-    </label>
-  )
-}
-
-const inputCls = 'w-full rounded-xl border px-3 py-2 text-base focus:outline-none'
-const inputStyle = { borderColor: 'var(--border)', backgroundColor: 'var(--surface)', color: 'var(--text)' } as CSSProperties
-
-
-function Demo({ t }: { t: (k: string) => string; lang: Lang }) {
-  const [query, setQuery] = useState('')
-  const [cat, setCat] = useState('all')
-  const courses = [1, 2, 3, 4, 5, 6].map((i) => ({
-    title: t('demo.course' + i + '.title'),
-    instructor: t('demo.course' + i + '.instructor'),
-    level: t('demo.course' + i + '.level'),
-    meta: t('demo.course' + i + '.meta'),
-    cat: t('demo.course' + i + '.cat'),
-  }))
-  const cats = [
-    { id: 'all', label: t('demo.catAll') },
-    { id: 'programming', label: t('demo.catProgramming') },
-    { id: 'data', label: t('demo.catData') },
-    { id: 'design', label: t('demo.catDesign') },
-    { id: 'business', label: t('demo.catBusiness') },
-  ]
-  const q = query.trim().toLowerCase()
-  const filtered = courses.filter((c) => (cat === 'all' || c.cat === cat) && (!q || (c.title + ' ' + c.instructor).toLowerCase().includes(q)))
-  return (
-    <div className="card p-6 sm:p-8">
-      <div className="flex flex-col gap-4">
-        <Field label={t('demo.searchPlaceholder')}>
-          <div className="relative">
-            <MagnifyingGlass size={20} className="absolute top-1/2 -translate-y-1/2 start-3" style={{ color: 'var(--muted)' }} />
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('demo.searchPlaceholder')} aria-label={t('demo.searchPlaceholder')} className={inputCls + ' ps-10'} style={inputStyle} />
-          </div>
-        </Field>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t('demo.filterLabel')}>
-          {cats.map((c) => (
-            <button key={c.id} type="button" onClick={() => setCat(c.id)} aria-pressed={cat === c.id} className={'chip button-sm ' + (cat === c.id ? 'chip-on' : '')}>{c.label}</button>
-          ))}
-        </div>
-      </div>
-      {filtered.length === 0 ? (
-        <div className="mt-8 rounded-xl p-8 text-center" style={{ backgroundColor: 'var(--surface-2)' }}>
-          <p className="title-1">{t('demo.emptyTitle')}</p>
-          <p className="body-6 mt-2" style={{ color: 'var(--muted)' }}>{t('demo.emptyBody')}</p>
-          <button type="button" className="btn-ghost button-sm mt-6" onClick={() => { setQuery(''); setCat('all') }}>{t('demo.clearFilters')}</button>
-        </div>
-      ) : (
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((c) => (
-            <article key={c.title} className="rounded-2xl border p-6" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}>
-              <span className="inline-flex rounded-xl p-3" style={{ backgroundColor: 'var(--surface-2)', color: 'var(--accent)' }}><PlayCircle size={24} /></span>
-              <h3 className="title-1 mt-4">{c.title}</h3>
-              <p className="body-6 mt-2" style={{ color: 'var(--muted)' }}>{c.instructor}</p>
-              <p className="caption-2 mt-4">{c.level} · {c.meta}</p>
-              <a href="#signup" className="btn-ghost button-sm mt-6 w-full">{t('demo.viewCourse')}</a>
-            </article>
-          ))}
-        </div>
-      )}
-      <p className="caption-2 mt-6" style={{ color: 'var(--muted)' }}>{t('demo.count').replace('{n}', String(filtered.length))}</p>
     </div>
   )
 }
 
+function Logo({ tone = 'ink' }: { tone?: 'ink' | 'light' }) {
+  return (
+    <span className="flex items-center gap-2.5">
+      <span
+        aria-hidden="true"
+        className={`grid h-9 w-9 place-items-center rounded-[6px] ${tone === 'light' ? 'bg-ochre/20' : 'bg-wine'}`}
+      >
+        <BookOpen size={17} weight="regular" className={tone === 'light' ? 'text-ochre' : 'text-paper'} />
+      </span>
+      <span className={`font-display text-[21px] tracking-[-0.02em] ${tone === 'light' ? 'text-paper' : 'text-ink'}`}>
+        Taallam
+      </span>
+    </span>
+  )
+}
 
 export default function App() {
-  const [lang, setLang] = useState<Lang>(() => {
-    try { const s = localStorage.getItem('studio-lang'); return s === 'ar' ? 'ar' : 'en' } catch { return 'en' }
-  })
-  const dict = dicts[lang]
-  const t = (k: string) => dict[k] ?? (en as Dict)[k] ?? k
-  const rtl = lang === 'ar'
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [faqOpen, setFaqOpen] = useState<number | null>(0)
+  const [lang, setLang] = useState<Lang>('en')
+  const [legal, setLegal] = useState<Legal>(null)
+  const [cookie, setCookie] = useState<'accepted' | 'declined' | null>(null)
+  const [menu, setMenu] = useState(false)
+  const [query, setQuery] = useState('')
+  const [cat, setCat] = useState('all')
+  const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [email, setEmail] = useState('')
-  const [emailError, setEmailError] = useState('')
-  const [emailDone, setEmailDone] = useState(false)
-  const [cookie, setCookie] = useState<string | null>(() => {
-    try { return localStorage.getItem('studio-cookie') } catch { return null }
-  })
-  const [legal, setLegal] = useState<string | null>(null)
-  const [notFound, setNotFound] = useState(false)
+  const [formState, setFormState] = useState<'idle' | 'error' | 'sent'>('idle')
+  const [formError, setFormError] = useState('')
+
+  const t: Dict = lang === 'en' ? en : ar
+  const rtl = lang === 'ar'
+
+  useEffect(() => {
+    const savedLang = localStorage.getItem(`lang-${SLUG}`)
+    if (savedLang === 'ar' || savedLang === 'en') setLang(savedLang)
+    const savedCookie = localStorage.getItem(`cookie-${SLUG}`)
+    if (savedCookie === 'accepted' || savedCookie === 'declined') setCookie(savedCookie)
+  }, [])
 
   useEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.dir = rtl ? 'rtl' : 'ltr'
-    try { localStorage.setItem('studio-lang', lang) } catch { /* storage unavailable */ }
-  }, [lang, rtl])
+    document.title = t.meta.title
+    const desc = document.querySelector('meta[name="description"]')
+    if (desc) desc.setAttribute('content', t.meta.description)
+    localStorage.setItem(`lang-${SLUG}`, lang)
+  }, [lang, rtl, t])
 
   useEffect(() => {
-    const check = () => setNotFound(window.location.hash === '#404')
-    check()
-    window.addEventListener('hashchange', check)
-    return () => window.removeEventListener('hashchange', check)
-  }, [])
+    if (!legal) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLegal(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [legal])
 
-  const switchLang = (l: Lang) => { setLang(l); setMenuOpen(false) }
-  const acceptCookie = (v: string) => { setCookie(v); try { localStorage.setItem('studio-cookie', v) } catch { /* ignore */ } }
+  const chooseCookie = (value: 'accepted' | 'declined') => {
+    localStorage.setItem(`cookie-${SLUG}`, value)
+    setCookie(value)
+  }
 
-  const submitEmail = (e: FormEvent) => {
+  const courses = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return t.catalog.courses.filter((c) => {
+      const inCat = cat === 'all' || c.cat === cat
+      const inQuery = !q || c.title.toLowerCase().includes(q) || c.instructor.toLowerCase().includes(q)
+      return inCat && inQuery
+    })
+  }, [t, query, cat])
+
+  const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!email.trim()) { setEmailError(t('cta.errRequired')); return }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setEmailError(t('cta.errEmail')); return }
-    setEmailError('')
-    setEmailDone(true)
+    if (!email.trim()) {
+      setFormState('error')
+      setFormError(t.cta.errRequired)
+      return
+    }
+    if (!EMAIL_RE.test(email.trim())) {
+      setFormState('error')
+      setFormError(t.cta.errEmail)
+      return
+    }
+    setFormState('sent')
+    setFormError('')
   }
 
-  const navLinks = useMemo(() => [
-    { href: '#features', label: t('nav.features') },
-    { href: '#how', label: t('nav.how') },
-    { href: '#demo', label: t('nav.demo') },
-    { href: '#pricing', label: t('nav.pricing') },
-    { href: '#faq', label: t('nav.faq') },
-  ], [lang])
-
-  const benefits = [
-    { icon: GraduationCap, title: t('b1.t'), text: t('b1.d') },
-    { icon: BookOpen, title: t('b2.t'), text: t('b2.d') },
-    { icon: Users, title: t('b3.t'), text: t('b3.d') },
-    { icon: Briefcase, title: t('b4.t'), text: t('b4.d') },
+  const topics: { id: string; label: string }[] = [
+    { id: 'all', label: t.catalog.all },
+    { id: 'data', label: t.catalog.topics.data },
+    { id: 'programming', label: t.catalog.topics.programming },
+    { id: 'design', label: t.catalog.topics.design },
+    { id: 'business', label: t.catalog.topics.business },
   ]
-  const steps = [
-    { n: '1', title: t('s1.t'), text: t('s1.d') },
-    { n: '2', title: t('s2.t'), text: t('s2.d') },
-    { n: '3', title: t('s3.t'), text: t('s3.d') },
-  ]
-  const stories = [
-    { text: t('q1.text'), name: t('q1.name'), role: t('q1.role') },
-    { text: t('q2.text'), name: t('q2.name'), role: t('q2.role') },
-    { text: t('q3.text'), name: t('q3.name'), role: t('q3.role') },
-  ]
-  const faqs = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ q: t('f' + i + '.q'), a: t('f' + i + '.a') }))
-  const tiers = [1, 2, 3].map((i) => ({
-    name: t('tier' + i + '.name'), desc: t('tier' + i + '.desc'), price: t('tier' + i + '.price'),
-    f: [t('tier' + i + '.f1'), t('tier' + i + '.f2'), t('tier' + i + '.f3')],
-    badge: i === 2 ? t('tier2.badge') : '',
-  }))
-
-  if (notFound) {
-    return (
-      <div className="mx-auto flex min-h-screen max-w-[680px] flex-col items-center justify-center px-4 text-center">
-        <p className="heading-1">{t('nf.title')}</p>
-        <p className="body-3 mt-4" style={{ color: 'var(--muted)' }}>{t('nf.body')}</p>
-        <a href="#top" onClick={() => { window.location.hash = ''; setNotFound(false) }} className="btn-primary button-md mt-8">{t('nf.back')}</a>
-      </div>
-    )
-  }
 
   return (
-    <div id="top" className="min-h-screen overflow-x-hidden" style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-lg focus:px-3 focus:py-2" style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}>{t('skip')}</a>
+    <div className="min-h-screen bg-paper text-ink">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-3 focus:rounded focus:bg-wine focus:px-4 focus:py-2 focus:text-sm focus:text-paper"
+      >
+        {t.nav.skip}
+      </a>
 
-      <header className="fixed inset-x-0 top-4 z-40 flex justify-center px-4">
-        <nav aria-label="Main" className="flex w-full max-w-5xl items-center justify-between gap-4 rounded-2xl border px-4 py-2 backdrop-blur-md" style={{ borderColor: 'var(--border)', backgroundColor: 'color-mix(in srgb, var(--surface) 88%, transparent)' }}>
-          <a href="#top" className="title-1 font-semibold" aria-current="page">{t('brand')}</a>
-          <ul className="hidden items-center gap-6 lg:flex">
-            {navLinks.map((l) => (
-              <li key={l.href}><a href={l.href} className="body-5 hover:opacity-70">{l.label}</a></li>
-            ))}
-          </ul>
-          <div className="flex items-center gap-2">
-            <div className="flex rounded-xl border p-1" style={{ borderColor: 'var(--border)' }} role="group" aria-label={t('lang.label')}>
-              <button type="button" onClick={() => switchLang('en')} aria-pressed={lang === 'en'} className={'button-sm rounded-lg px-3 py-2 ' + (lang === 'en' ? 'btn-primary' : '')}>EN</button>
-              <button type="button" onClick={() => switchLang('ar')} aria-pressed={lang === 'ar'} className={'button-sm rounded-lg px-3 py-2 ' + (lang === 'ar' ? 'btn-primary' : '')}>عربي</button>
-            </div>
-            <a href="#signup" className="btn-primary button-sm hidden sm:inline-flex">{t('nav.cta')}</a>
-            <button type="button" className="btn-ghost button-sm lg:hidden" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label={menuOpen ? t('nav.close') : t('nav.menu')}>
-              <List size={20} />
+      {/* Header */}
+      <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/92 backdrop-blur">
+        <div className="mx-auto flex h-[68px] max-w-[1180px] items-center gap-6 px-5 sm:px-8">
+          <a href="#top" className="focus-ring rounded-sm">
+            <Logo />
+          </a>
+          <nav className="ms-auto hidden items-center gap-7 text-[13.5px] text-mute lg:flex">
+            <a className="transition hover:text-ink" href="#paths">{t.nav.paths}</a>
+            <a className="transition hover:text-ink" href="#courses">{t.nav.courses}</a>
+            <a className="transition hover:text-ink" href="#pricing">{t.nav.pricing}</a>
+            <a className="transition hover:text-ink" href="#faq">{t.nav.faq}</a>
+          </nav>
+          <div className="ms-auto flex items-center gap-2 lg:ms-0">
+            <button
+              type="button"
+              onClick={() => setLang(rtl ? 'en' : 'ar')}
+              className="focus-ring flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-[12.5px] font-medium text-mute transition hover:border-wine/40 hover:text-ink"
+              aria-label={t.nav.language}
+            >
+              <Globe size={14} />
+              {rtl ? 'English' : 'عربي'}
+            </button>
+            <a
+              href="#courses"
+              className="focus-ring hidden h-9 items-center gap-1.5 rounded-full bg-wine px-4 text-[13px] font-medium text-paper transition hover:bg-wine2 sm:flex"
+            >
+              {t.nav.cta}
+              <ArrowRight size={14} className="rtl:rotate-180" />
+            </a>
+            <button
+              type="button"
+              onClick={() => setMenu((v) => !v)}
+              aria-label={menu ? t.nav.close : t.nav.menu}
+              className="focus-ring grid h-9 w-9 place-items-center rounded-full border border-line lg:hidden"
+            >
+              {menu ? <X size={16} /> : <List size={16} />}
             </button>
           </div>
-        </nav>
+        </div>
+        {menu && (
+          <div className="border-t border-line bg-paper px-5 py-4 lg:hidden">
+            <div className="flex flex-col gap-3 text-[14px] text-mute">
+              {[
+                ['#paths', t.nav.paths],
+                ['#courses', t.nav.courses],
+                ['#pricing', t.nav.pricing],
+                ['#faq', t.nav.faq],
+              ].map(([href, label]) => (
+                <a key={href} href={href} onClick={() => setMenu(false)} className="hover:text-ink">
+                  {label}
+                </a>
+              ))}
+              <a
+                href="#courses"
+                onClick={() => setMenu(false)}
+                className="mt-1 inline-flex h-10 items-center justify-center rounded-full bg-wine px-4 text-[13.5px] font-medium text-paper"
+              >
+                {t.nav.cta}
+              </a>
+            </div>
+          </div>
+        )}
       </header>
 
-      {menuOpen ? (
-        <div className="menu-open fixed inset-0 z-30 flex flex-col px-8 pt-24" style={{ backgroundColor: 'color-mix(in srgb, var(--bg) 96%, transparent)', backdropFilter: 'blur(16px)' }}>
-          <ul className="flex flex-col gap-4">
-            {navLinks.map((l, i) => (
-              <li key={l.href} className="menu-link" style={{ transitionDelay: (i * 60) + 'ms' }}>
-                <a href={l.href} onClick={() => setMenuOpen(false)} className="heading-4 block py-2">{l.label}</a>
-              </li>
-            ))}
-            <li className="menu-link" style={{ transitionDelay: '300ms' }}>
-              <a href="#signup" onClick={() => setMenuOpen(false)} className="btn-primary button-md mt-4">{t('nav.cta')}</a>
-            </li>
-          </ul>
-        </div>
-      ) : null}
-
       <main id="main">
-        <section className="mx-auto max-w-6xl px-4 pb-16 pt-32 sm:pt-40">
-          <div className="mx-auto max-w-[680px] text-center">
-            <p className="caption-4 mx-auto inline-flex items-center gap-2 rounded-full border px-3 py-2" style={{ borderColor: 'var(--border)' }}>
-              <Sparkle size={16} style={{ color: 'var(--accent)' }} /> {t('hero.eyebrow')}
-            </p>
-            <h1 className="heading-1 hero-gradient mt-6">{t('hero.title')}</h1>
-            <p className="body-2 mx-auto mt-6 max-w-[680px]" style={{ color: 'var(--muted)' }}>{t('hero.sub')}</p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
-              <a href="#signup" className="btn-primary button-md w-full sm:w-auto">{t('hero.cta')} <ArrowRight size={18} /></a>
-              <a href="#demo" className="btn-ghost button-md w-full sm:w-auto">{t('hero.secondary')}</a>
-            </div>
-            <p className="caption-2 mt-6 flex items-center justify-center gap-2" style={{ color: 'var(--muted)' }}>
-              <Check size={16} style={{ color: 'var(--accent)' }} /> {t('hero.proof')}
-            </p>
-          </div>
-
-          <Reveal className="mx-auto mt-16 max-w-3xl">
-            <div className="card p-6 sm:p-8" role="img" aria-label={t('hero.alt')}>
-              <div className="flex items-center justify-between gap-4">
-                <p className="title-2">{t('hero.visualTitle')}</p>
-                <span className="caption-4 rounded-full px-3 py-2" style={{ backgroundColor: 'var(--surface-2)', color: 'var(--accent)' }}>{t('hero.visualBadge')}</span>
+        {/* Hero */}
+        <section id="top" className="border-b border-line">
+          <div className="mx-auto grid max-w-[1180px] gap-12 px-5 pb-16 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[1.08fr_0.92fr] lg:gap-16 lg:pb-24">
+            <div className="min-w-0">
+              <p className="eyebrow">{t.hero.eyebrow}</p>
+              <h1 className="display mt-5 max-w-[13ch] text-ink">{t.hero.title}</h1>
+              <p className="mt-6 max-w-[46ch] text-[16.5px] leading-[1.65] text-mute">{t.hero.sub}</p>
+              <div className="mt-9 flex flex-wrap items-center gap-4">
+                <a
+                  href="#courses"
+                  className="focus-ring inline-flex h-12 items-center gap-2 rounded-full bg-wine px-6 text-[14.5px] font-medium text-paper transition hover:bg-wine2"
+                >
+                  {t.hero.cta}
+                  <ArrowRight size={16} className="rtl:rotate-180" />
+                </a>
+                <a
+                  href="#how"
+                  className="focus-ring inline-flex items-center gap-1.5 text-[14.5px] font-medium text-wine underline decoration-wine/35 decoration-1 underline-offset-[5px] transition hover:decoration-wine"
+                >
+                  {t.hero.secondary}
+                </a>
               </div>
-              <p className="body-6 mt-2" style={{ color: 'var(--muted)' }}>{t('hero.visualSub')}</p>
-              <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="rounded-xl p-4" style={{ backgroundColor: 'var(--surface-2)' }}>
-                    <p className="caption-4" style={{ color: 'var(--muted)' }}>{t('hero.stat' + i + 'label')}</p>
-                    <p className="heading-4 mt-2">{t('hero.stat' + i + 'value')}</p>
+              <p className="mt-10 border-t border-line pt-5 text-[12.5px] tracking-wide text-mute">{t.hero.proof}</p>
+            </div>
+
+            <Reveal className="lg:pt-4">
+              <div className="paper-card relative rounded-[10px]">
+                <div className="flex items-center justify-between border-b border-line px-5 py-3">
+                  <span className="eyebrow text-mute">{t.hero.railLabel}</span>
+                  <span className="rounded-full bg-sage px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-wine">
+                    {rtl ? 'تجريبي' : 'Sample'}
+                  </span>
+                </div>
+                <div className="px-5 pb-2 pt-4">
+                  <p className="font-display text-[19px] leading-tight tracking-[-0.01em]">{t.hero.railTitle}</p>
+                </div>
+                <ul className="px-2 pb-1">
+                  {t.hero.railItems.map((item, i) => (
+                    <li key={i} className="flex items-start gap-3 px-3 py-[11px]">
+                      <span
+                        aria-hidden="true"
+                        className={`mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border ${
+                          item.done ? 'border-wine bg-wine text-paper' : 'border-ochre bg-transparent'
+                        }`}
+                      >
+                        {item.done ? <Check size={11} weight="bold" /> : <span className="h-1 w-1 rounded-full bg-ochre" />}
+                      </span>
+                      <span className="min-w-0">
+                        <span className={`block text-[13.5px] leading-snug ${item.done ? 'text-mute' : 'font-medium text-ink'}`}>
+                          {item.name}
+                        </span>
+                        <span className="mt-0.5 block text-[11.5px] text-mute/80 tabular">{item.meta}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="border-t border-line px-5 py-4">
+                  <div className="h-[5px] w-full overflow-hidden rounded-full bg-sage">
+                    <div className="h-full w-[67%] rounded-full bg-wine" />
+                  </div>
+                  <p className="mt-2.5 text-[11.5px] text-mute">{t.hero.railFooter}</p>
+                </div>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        {/* Paths */}
+        <section id="paths" className="border-b border-line bg-paper2">
+          <div className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8 sm:py-20">
+            <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+              <div>
+                <p className="eyebrow">{t.paths.label}</p>
+                <h2 className="h-section mt-4">{t.paths.title}</h2>
+              </div>
+              <p className="max-w-[52ch] text-[15px] leading-[1.7] text-mute lg:pb-2">{t.paths.sub}</p>
+            </div>
+            <div className="mt-12 grid gap-px bg-line sm:grid-cols-3">
+              {t.paths.items.map((p, i) => (
+                <Reveal key={p.n} delay={i * 70} className="bg-paper2 p-6 sm:p-7">
+                  <span className="num text-[13px] text-ochre">{p.n}</span>
+                  <h3 className="mt-3 font-display text-[22px] leading-tight tracking-[-0.015em]">{p.name}</h3>
+                  <p className="mt-2 text-[11.5px] font-medium uppercase tracking-[0.1em] text-wine">{p.level}</p>
+                  <p className="mt-3 text-[13.5px] leading-[1.65] text-mute">{p.desc}</p>
+                  <p className="mt-5 flex items-center gap-2 text-[12.5px] text-mute tabular">
+                    <span>{p.lessons}</span>
+                    <span className="h-1 w-1 rounded-full bg-line" />
+                    <span>{p.weeks}</span>
+                  </p>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Catalog */}
+        <section id="courses" className="border-b border-line">
+          <div className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8 sm:py-20">
+            <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+              <div>
+                <p className="eyebrow">{t.catalog.label}</p>
+                <h2 className="h-section mt-4">{t.catalog.title}</h2>
+              </div>
+              <p className="max-w-[52ch] text-[15px] leading-[1.7] text-mute lg:pb-2">{t.catalog.sub}</p>
+            </div>
+
+            <div className="mt-9 flex flex-col gap-4 lg:flex-row lg:items-center">
+              <label className="relative flex-1">
+                <span className="sr-only">{t.catalog.searchPlaceholder}</span>
+                <MagnifyingGlass
+                  size={16}
+                  className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-mute"
+                />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t.catalog.searchPlaceholder}
+                  className="focus-ring h-12 w-full rounded-full border border-line bg-paper2 ps-11 pe-4 text-[14px] placeholder:text-mute/70"
+                />
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="sr-only">{t.catalog.filterLabel}</span>
+                {topics.map((tp) => (
+                  <button
+                    key={tp.id}
+                    type="button"
+                    onClick={() => setCat(tp.id)}
+                    aria-pressed={cat === tp.id}
+                    className={`focus-ring h-9 rounded-full border px-3.5 text-[12.5px] font-medium transition ${
+                      cat === tp.id
+                        ? 'border-wine bg-wine text-paper'
+                        : 'border-line bg-transparent text-mute hover:border-wine/40 hover:text-ink'
+                    }`}
+                  >
+                    {tp.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-7 flex items-baseline justify-between border-b border-line pb-3">
+              <p className="text-[12px] uppercase tracking-[0.14em] text-mute">
+                {t.catalog.count.replace('{n}', String(courses.length))}
+              </p>
+              {(query || cat !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('')
+                    setCat('all')
+                  }}
+                  className="focus-ring text-[12.5px] font-medium text-wine hover:underline"
+                >
+                  {t.catalog.clear}
+                </button>
+              )}
+            </div>
+
+            {courses.length === 0 ? (
+              <div className="py-16 text-center">
+                <h3 className="font-display text-[22px]">{t.catalog.emptyTitle}</h3>
+                <p className="mx-auto mt-2 max-w-[44ch] text-[14px] text-mute">{t.catalog.emptyBody}</p>
+              </div>
+            ) : (
+              <ul className="rule-list">
+                {courses.map((c, i) => (
+                  <li key={i} className="group">
+                    <a
+                      href="#courses"
+                      className="grid grid-cols-[1fr_auto] items-center gap-4 py-5 transition sm:grid-cols-[minmax(0,1fr)_120px_120px_130px_auto]"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-display text-[19px] leading-tight tracking-[-0.01em] transition group-hover:text-wine">
+                          {c.title}
+                        </span>
+                        <p className="mt-1 text-[12.5px] text-mute">
+                          {c.instructor} · <span className="tabular">{c.meta}</span>
+                        </p>
+                      </div>
+                      <span className="hidden text-[12.5px] uppercase tracking-[0.1em] text-wine sm:block">{c.level}</span>
+                      <span className="hidden text-[13px] text-mute tabular sm:block">{c.price}</span>
+                      <span className="hidden text-[12.5px] text-mute sm:block">
+                        {t.catalog.topics[c.cat as TopicKey]}
+                      </span>
+                      <span className="flex items-center gap-1.5 text-[13px] font-medium text-wine">
+                        <span className="hidden sm:inline">{t.catalog.view}</span>
+                        <ArrowRight size={15} className="rtl:rotate-180" />
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section id="how" className="border-b border-line bg-paper2">
+          <div className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8 sm:py-20">
+            <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+              <div>
+                <p className="eyebrow">{t.how.label}</p>
+                <h2 className="h-section mt-4">{t.how.title}</h2>
+              </div>
+              <p className="max-w-[52ch] text-[15px] leading-[1.7] text-mute lg:pb-2">{t.how.sub}</p>
+            </div>
+            <div className="mt-12 grid gap-10 sm:grid-cols-3 sm:gap-8">
+              {t.how.steps.map((s, i) => (
+                <Reveal key={s.n} delay={i * 80}>
+                  <div className="border-t border-wine/25 pt-5">
+                    <div className="flex items-center gap-3">
+                      <span className="num text-[26px] leading-none text-ochre">{s.n}</span>
+                      <h3 className="font-display text-[19px] tracking-[-0.01em]">{s.t}</h3>
+                    </div>
+                    <p className="mt-3 text-[13.5px] leading-[1.7] text-mute">{s.d}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Instructor */}
+        <section className="border-b border-line">
+          <div className="mx-auto grid max-w-[1180px] items-center gap-12 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+            <Reveal>
+              <div className="relative">
+                <img
+                  src="/photos/instructor.jpg"
+                  alt={t.instructor.name}
+                  className="aspect-[4/5] w-full rounded-[8px] border border-line object-cover"
+                  loading="lazy"
+                />
+                <div className="absolute -bottom-4 start-4 rounded-[6px] bg-paper2 px-4 py-2.5 shadow-sm ring-1 ring-line">
+                  <p className="font-display text-[15px] leading-none">{t.instructor.name}</p>
+                  <p className="mt-1 text-[11px] text-mute">{t.instructor.role.split('·')[0]}</p>
+                </div>
+              </div>
+            </Reveal>
+            <div>
+              <p className="eyebrow">{t.instructor.label}</p>
+              <h2 className="h-section mt-4 max-w-[20ch]">{t.instructor.title}</h2>
+              <blockquote className="serif-quote mt-6 max-w-[38ch] border-s-2 border-ochre ps-5 text-ink/90">
+                “{t.instructor.quote}”
+              </blockquote>
+              <p className="mt-5 max-w-[52ch] text-[14px] leading-[1.7] text-mute">{t.instructor.bio}</p>
+              <dl className="mt-8 grid max-w-md grid-cols-3 gap-4 border-t border-line pt-5">
+                {[
+                  [t.instructor.s1v, t.instructor.s1l],
+                  [t.instructor.s2v, t.instructor.s2l],
+                  [t.instructor.s3v, t.instructor.s3l],
+                ].map(([v, l], i) => (
+                  <div key={i}>
+                    <dt className="font-display text-[22px] leading-none tabular">{v}</dt>
+                    <dd className="mt-1.5 text-[11.5px] leading-tight text-mute">{l}</dd>
                   </div>
                 ))}
-              </div>
-              <div className="mt-6 flex items-end gap-2" aria-hidden="true">
-                {[38, 52, 44, 66, 58, 74, 82].map((h, i) => (
-                  <div key={i} className="flex-1 rounded-t-lg" style={{ height: h + 'px', backgroundColor: 'var(--accent)', opacity: 0.35 + i * 0.09 }} />
-                ))}
-              </div>
+              </dl>
             </div>
-          </Reveal>
+          </div>
         </section>
 
-        <section id="features" className="mx-auto max-w-6xl px-4 py-16">
-          <Reveal>
-            <h2 className="heading-2 text-center">{t('benefits.title')}</h2>
-            <p className="body-3 mx-auto mt-4 max-w-[680px] text-center" style={{ color: 'var(--muted)' }}>{t('benefits.sub')}</p>
-          </Reveal>
-          <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {benefits.map((b) => {
-              const Icon = b.icon
-              return (
-                <Reveal key={b.title}>
-                  <article className="card h-full p-6">
-                    <span className="inline-flex rounded-xl p-3" style={{ backgroundColor: 'var(--surface-2)', color: 'var(--accent)' }}><Icon size={24} /></span>
-                    <h3 className="title-1 mt-4">{b.title}</h3>
-                    <p className="body-3 mt-2" style={{ color: 'var(--muted)' }}>{b.text}</p>
-                  </article>
+        {/* Pricing */}
+        <section id="pricing" className="border-b border-line bg-paper2">
+          <div className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8 sm:py-20">
+            <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+              <div>
+                <p className="eyebrow">{t.pricing.label}</p>
+                <h2 className="h-section mt-4">{t.pricing.title}</h2>
+              </div>
+              <p className="max-w-[52ch] text-[15px] leading-[1.7] text-mute lg:pb-2">{t.pricing.sub}</p>
+            </div>
+            <div className="mt-12 grid gap-5 lg:grid-cols-3">
+              {t.pricing.tiers.map((tier, i) => {
+                const featured = Boolean(tier.badge)
+                return (
+                  <Reveal key={tier.name} delay={i * 70}>
+                    <div
+                      className={`flex h-full flex-col rounded-[8px] border p-6 ${
+                        featured ? 'border-wine bg-wine text-paper shadow-[0_24px_60px_-40px_rgba(122,36,54,.9)]' : 'border-line bg-paper'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <h3 className={`text-[13px] font-semibold uppercase tracking-[0.14em] ${featured ? 'text-ochre' : 'text-wine'}`}>
+                          {tier.name}
+                        </h3>
+                        {featured && (
+                          <span className="flex items-center gap-1 rounded-full bg-ochre px-2 py-0.5 text-[10.5px] font-semibold text-wine2">
+                            <Star size={10} weight="fill" />
+                            {tier.badge}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-5 font-display text-[34px] leading-none tracking-[-0.02em] tabular">{tier.price}</p>
+                      <p className={`mt-1.5 text-[12.5px] ${featured ? 'text-paper/70' : 'text-mute'}`}>{tier.per}</p>
+                      <p className={`mt-4 border-t pt-4 text-[13.5px] ${featured ? 'border-paper/20 text-paper/85' : 'border-line text-mute'}`}>
+                        {tier.desc}
+                      </p>
+                      <ul className="mt-4 flex-1 space-y-2.5">
+                        {tier.features.map((f) => (
+                          <li key={f} className="flex items-start gap-2 text-[13.5px] leading-snug">
+                            <Check
+                              size={14}
+                              weight="bold"
+                              className={`mt-0.5 shrink-0 ${featured ? 'text-ochre' : 'text-wine'}`}
+                            />
+                            <span className={featured ? 'text-paper/90' : 'text-ink/85'}>{f}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <a
+                        href="#cta"
+                        className={`focus-ring mt-6 inline-flex h-11 items-center justify-center rounded-full text-[13.5px] font-medium transition ${
+                          featured ? 'bg-ochre text-wine2 hover:bg-ochre/90' : 'border border-wine/25 text-wine hover:bg-wine hover:text-paper'
+                        }`}
+                      >
+                        {t.pricing.cta}
+                      </a>
+                    </div>
+                  </Reveal>
+                )
+              })}
+            </div>
+            <p className="mt-6 max-w-[70ch] text-[12px] text-mute">{t.pricing.note}</p>
+          </div>
+        </section>
+
+        {/* Proof */}
+        <section className="border-b border-line">
+          <div className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8 sm:py-20">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="eyebrow">{t.proof.label}</p>
+                <h2 className="h-section mt-4">{t.proof.title}</h2>
+              </div>
+              <p className="text-[11.5px] uppercase tracking-[0.12em] text-mute">{t.proof.note}</p>
+            </div>
+            <div className="mt-10 grid gap-8 sm:grid-cols-2">
+              {t.proof.items.map((item, i) => (
+                <Reveal key={item.name} delay={i * 80}>
+                  <figure className="flex h-full gap-4 border-t border-line pt-6">
+                    <img
+                      src={i === 0 ? '/photos/learner-1.jpg' : '/photos/learner-2.jpg'}
+                      alt={item.name}
+                      className="h-14 w-14 shrink-0 rounded-full object-cover ring-1 ring-line"
+                      loading="lazy"
+                    />
+                    <div>
+                      <blockquote className="text-[15.5px] leading-[1.65] text-ink/90">“{item.text}”</blockquote>
+                      <figcaption className="mt-3 text-[12.5px] text-mute">
+                        <span className="font-medium text-ink">{item.name}</span> · {item.role}
+                      </figcaption>
+                    </div>
+                  </figure>
                 </Reveal>
-              )
-            })}
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-6xl px-4 py-16">
-          <Reveal>
-            <Tagline text={t('tagline')} />
-          </Reveal>
-        </section>
-
-        <section id="how" className="mx-auto max-w-6xl px-4 py-16">
-          <Reveal>
-            <h2 className="heading-2 text-center">{t('how.title')}</h2>
-            <p className="body-3 mx-auto mt-4 max-w-[680px] text-center" style={{ color: 'var(--muted)' }}>{t('how.sub')}</p>
-          </Reveal>
-          <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
-            {steps.map((s) => (
-              <Reveal key={s.n}>
-                <article className="card h-full p-6">
-                  <span className="heading-3 inline-flex h-12 w-12 items-center justify-center rounded-full" style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}>{s.n}</span>
-                  <h3 className="title-1 mt-4">{s.title}</h3>
-                  <p className="body-3 mt-2" style={{ color: 'var(--muted)' }}>{s.text}</p>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-
-        <section id="demo" className="mx-auto max-w-6xl px-4 py-16">
-          <Reveal>
-            <h2 className="heading-2 text-center">{t('demo.title')}</h2>
-            <p className="body-3 mx-auto mt-4 max-w-[680px] text-center" style={{ color: 'var(--muted)' }}>{t('demo.sub')}</p>
-          </Reveal>
-          <Reveal className="mt-12">
-            <Demo t={t} lang={lang} />
-          </Reveal>
-        </section>
-
-        <section className="mx-auto max-w-6xl px-4 py-16">
-          <Reveal>
-            <h2 className="heading-2 text-center">{t('proof.title')}</h2>
-            <p className="body-3 mx-auto mt-4 max-w-[680px] text-center" style={{ color: 'var(--muted)' }}>{t('proof.sub')}</p>
-            <p className="caption-4 mt-4 text-center" style={{ color: 'var(--muted)' }}>{t('sample.label')}</p>
-          </Reveal>
-          <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
-            {stories.map((s) => (
-              <Reveal key={s.name}>
-                <article className="card h-full p-6">
-                  <p className="body-3">{s.text}</p>
-                  <p className="body-1 mt-6">{s.name}</p>
-                  <p className="caption-2" style={{ color: 'var(--muted)' }}>{s.role}</p>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-
-        <section id="pricing" className="mx-auto max-w-6xl px-4 py-16">
-          <Reveal>
-            <h2 className="heading-2 text-center">{t('pricing.title')}</h2>
-            <p className="body-3 mx-auto mt-4 max-w-[680px] text-center" style={{ color: 'var(--muted)' }}>{t('pricing.sub')}</p>
-          </Reveal>
-          <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
-            {tiers.map((tier) => (
-              <Reveal key={tier.name}>
-                <article className="card flex h-full flex-col p-6" style={tier.badge ? { borderColor: 'var(--accent)', borderWidth: '2px' } : undefined}>
-                  {tier.badge ? <span className="caption-4 self-start rounded-full px-3 py-2" style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}>{tier.badge}</span> : null}
-                  <h3 className="title-1 mt-4">{tier.name}</h3>
-                  <p className="body-6 mt-2" style={{ color: 'var(--muted)' }}>{tier.desc}</p>
-                  <p className="heading-3 mt-6">{tier.price}</p>
-                  <ul className="mt-6 flex flex-col gap-2">
-                    {tier.f.map((f) => (
-                      <li key={f} className="body-5 flex items-start gap-2"><Check size={18} className="mt-1 shrink-0" style={{ color: 'var(--accent)' }} />{f}</li>
-                    ))}
-                  </ul>
-                  <a href="#signup" className="btn-primary button-md mt-8 w-full">{t('pricing.cta')}</a>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-          <p className="caption-2 mt-6 text-center" style={{ color: 'var(--muted)' }}>{t('pricing.note')}</p>
-        </section>
-
-        <section id="faq" className="mx-auto max-w-3xl px-4 py-16">
-          <Reveal>
-            <h2 className="heading-2 text-center">{t('faq.title')}</h2>
-            <p className="body-3 mx-auto mt-4 max-w-[680px] text-center" style={{ color: 'var(--muted)' }}>{t('faq.sub')}</p>
-          </Reveal>
-          <div className="mt-12 flex flex-col gap-4">
-            {faqs.map((f, i) => (
-              <Reveal key={f.q}>
-                <div className="card overflow-hidden">
-                  <button type="button" className="flex w-full items-center justify-between gap-4 p-6 text-start" onClick={() => setFaqOpen(faqOpen === i ? null : i)} aria-expanded={faqOpen === i}>
-                    <span className="title-2">{f.q}</span>
-                    <span className="shrink-0 transition-transform duration-500" style={{ transform: faqOpen === i ? 'rotate(45deg)' : 'none', transitionTimingFunction: 'cubic-bezier(0.22,1,0.36,1)' }}>+</span>
-                  </button>
-                  {faqOpen === i ? <p className="body-3 px-6 pb-6" style={{ color: 'var(--muted)' }}>{f.a}</p> : null}
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-
-        <section id="signup" className="mx-auto max-w-6xl px-4 py-16">
-          <Reveal>
-            <div className="card mx-auto max-w-3xl p-8 text-center sm:p-12" style={{ backgroundColor: 'var(--surface-2)' }}>
-              <h2 className="heading-2">{t('cta.title')}</h2>
-              <p className="body-3 mx-auto mt-4 max-w-[680px]" style={{ color: 'var(--muted)' }}>{t('cta.sub')}</p>
-              {emailDone ? (
-                <p className="body-1 mt-8 flex items-center justify-center gap-2" style={{ color: 'var(--accent)' }}><Check size={20} /> {t('cta.success')}</p>
-              ) : (
-                <form onSubmit={submitEmail} noValidate className="mx-auto mt-8 flex max-w-md flex-col gap-4 sm:flex-row">
-                  <label htmlFor="cta-email" className="sr-only">{t('cta.email')}</label>
-                  <input id="cta-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('cta.placeholder')} className={inputCls} style={inputStyle} />
-                  <button type="submit" className="btn-primary button-md shrink-0">{t('cta.submit')}</button>
-                </form>
-              )}
-              {emailError ? <p className="caption-2 mt-4 text-red-500">{emailError}</p> : null}
-              <p className="caption-2 mt-4" style={{ color: 'var(--muted)' }}>{t('cta.note')}</p>
+              ))}
             </div>
-          </Reveal>
+          </div>
         </section>
+
+        {/* FAQ */}
+        <section id="faq" className="border-b border-line bg-paper2">
+          <div className="mx-auto grid max-w-[1180px] gap-10 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[0.72fr_1.28fr] lg:gap-16">
+            <div className="lg:sticky lg:top-24 lg:self-start">
+              <p className="eyebrow">{t.faq.label}</p>
+              <h2 className="h-section mt-4">{t.faq.title}</h2>
+              <p className="mt-4 max-w-[34ch] text-[14px] leading-[1.7] text-mute">{t.faq.sub}</p>
+            </div>
+            <div className="rule-list">
+              {t.faq.items.map((item, i) => {
+                const open = openFaq === i
+                return (
+                  <div key={item.q} className="py-1">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(open ? null : i)}
+                      aria-expanded={open}
+                      className="focus-ring flex w-full items-start justify-between gap-6 py-4 text-start"
+                    >
+                      <span className="flex gap-3">
+                        <span className="num mt-0.5 text-[12px] text-ochre">{String(i + 1).padStart(2, '0')}</span>
+                        <span className="text-[15px] font-medium leading-snug">{item.q}</span>
+                      </span>
+                      <CaretDown
+                        size={15}
+                        className={`mt-1 shrink-0 text-wine transition-transform ${open ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+                    <div className={`grid transition-all duration-300 ${open ? 'grid-rows-[1fr] pb-4' : 'grid-rows-[0fr]'}`}>
+                      <div className="overflow-hidden">
+                        <p className="ps-8 text-[13.5px] leading-[1.7] text-mute">{item.a}</p>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* CTA */}
+        <section id="cta" className="bg-wine">
+          <div className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8 sm:py-20">
+            <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
+              <div>
+                <p className="eyebrow text-ochre">{t.brand}</p>
+                <h2 className="display mt-4 text-paper">{t.cta.title}</h2>
+                <p className="mt-5 max-w-[46ch] text-[15px] leading-[1.7] text-paper/75">{t.cta.sub}</p>
+              </div>
+              <div className="rounded-[8px] bg-paper p-6 sm:p-7">
+                {formState === 'sent' ? (
+                  <div className="flex items-start gap-3">
+                    <CheckCircle size={20} weight="fill" className="mt-0.5 shrink-0 text-wine" />
+                    <p className="text-[14.5px] leading-relaxed text-ink">{t.cta.success}</p>
+                  </div>
+                ) : (
+                  <form onSubmit={submit} noValidate>
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-wine" htmlFor="cta-email">
+                      {lang === 'en' ? 'Email address' : 'البريد الإلكتروني'}
+                    </label>
+                    <input
+                      id="cta-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value)
+                        if (formState === 'error') setFormState('idle')
+                      }}
+                      placeholder={t.cta.placeholder}
+                      className="focus-ring mt-2 h-12 w-full rounded-[6px] border border-line bg-paper2 px-4 text-[14px] placeholder:text-mute/70"
+                      aria-invalid={formState === 'error'}
+                    />
+                    {formState === 'error' && <p className="mt-2 text-[12px] text-wine">{formError}</p>}
+                    <button
+                      type="submit"
+                      className="focus-ring mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[6px] bg-wine text-[14px] font-medium text-paper transition hover:bg-wine2"
+                    >
+                      {t.cta.submit}
+                      <ArrowRight size={15} className="rtl:rotate-180" />
+                    </button>
+                    <p className="mt-3 text-[11.5px] leading-relaxed text-mute">{t.cta.note}</p>
+                  </form>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="bg-ink text-paper">
+          <div className="mx-auto max-w-[1180px] px-5 py-14 sm:px-8">
+            <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+              <div>
+                <Logo tone="light" />
+                <p className="mt-4 max-w-[34ch] text-[13px] leading-[1.7] text-paper/60">{t.footer.about}</p>
+              </div>
+              {[
+                { head: t.footer.product, links: [t.footer.courses, t.footer.paths, t.footer.pricing, t.footer.instructors] },
+                { head: t.footer.company, links: [t.footer.aboutLink, t.footer.careers, t.footer.contact] },
+                { head: t.footer.legal, links: [t.footer.privacy, t.footer.terms, t.footer.cookies] },
+              ].map((col) => (
+                <div key={col.head}>
+                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ochre">{col.head}</h3>
+                  <ul className="mt-4 space-y-2.5">
+                    {col.links.map((link) => {
+                      const legalKey: Legal =
+                        link === t.footer.privacy ? 'privacy' : link === t.footer.terms ? 'terms' : link === t.footer.cookies ? 'cookies' : null
+                      return (
+                        <li key={link}>
+                          {legalKey ? (
+                            <button
+                              type="button"
+                              onClick={() => setLegal(legalKey)}
+                              className="focus-ring text-[13px] text-paper/65 transition hover:text-paper"
+                            >
+                              {link}
+                            </button>
+                          ) : (
+                            <a href="#courses" className="text-[13px] text-paper/65 transition hover:text-paper">
+                              {link}
+                            </a>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-paper/15 pt-6">
+              <p className="text-[12px] text-paper/50">
+                © 2026 {t.brand}. {t.footer.rights}
+              </p>
+              <a href="#top" className="focus-ring flex items-center gap-1.5 text-[12px] text-paper/60 transition hover:text-paper">
+                {t.footer.top}
+                <ArrowUp size={13} />
+              </a>
+            </div>
+          </div>
+        </footer>
       </main>
 
-      <footer className="border-t px-4 py-16" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 sm:grid-cols-3">
-          <div>
-            <p className="title-1 font-semibold">{t('brand')}</p>
-            <p className="body-6 mt-4 max-w-xs" style={{ color: 'var(--muted)' }}>{t('footer.about')}</p>
-          </div>
-          <nav aria-label="Footer">
-            <p className="body-1">{t('footer.product')}</p>
-            <ul className="mt-4 flex flex-col gap-2">
-              {navLinks.map((l) => (<li key={l.href}><a href={l.href} className="body-6 hover:opacity-70">{l.label}</a></li>))}
-            </ul>
-          </nav>
-          <div>
-            <p className="body-1">{t('footer.legal')}</p>
-            <ul className="mt-4 flex flex-col gap-2">
-              <li><button type="button" className="body-6 hover:opacity-70" onClick={() => setLegal('privacy')}>{t('footer.privacy')}</button></li>
-              <li><button type="button" className="body-6 hover:opacity-70" onClick={() => setLegal('terms')}>{t('footer.terms')}</button></li>
-              <li><button type="button" className="body-6 hover:opacity-70" onClick={() => setLegal('cookies')}>{t('footer.cookies')}</button></li>
-              <li><a href="#404" className="body-6 hover:opacity-70">{t('footer.notfound')}</a></li>
-            </ul>
-          </div>
-        </div>
-        <p className="caption-2 mx-auto mt-12 max-w-6xl text-center" style={{ color: 'var(--muted)' }}>{t('footer.rights')}</p>
-      </footer>
-
-      {legal ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={t('legal.' + legal + '.title')} style={{ backgroundColor: 'rgba(0,0,0,0.5)' }} onClick={() => setLegal(null)}>
-          <div className="card max-w-md p-8" onClick={(e) => e.stopPropagation()}>
-            <h2 className="heading-4">{t('legal.' + legal + '.title')}</h2>
-            <p className="body-3 mt-4" style={{ color: 'var(--muted)' }}>{t('legal.' + legal + '.body')}</p>
-            <button type="button" className="btn-primary button-md mt-8" onClick={() => setLegal(null)}>{t('legal.close')}</button>
-          </div>
-        </div>
-      ) : null}
-
-      {!cookie ? (
-        <div className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-3xl">
-          <div className="card flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="body-6">{t('cookie.text')}</p>
-            <div className="flex shrink-0 gap-2">
-              <button type="button" className="btn-primary button-sm" onClick={() => acceptCookie('accepted')}>{t('cookie.accept')}</button>
-              <button type="button" className="btn-ghost button-sm" onClick={() => acceptCookie('declined')}>{t('cookie.decline')}</button>
+      {cookie === null && (
+        <div className="fixed inset-x-3 bottom-3 z-40 sm:inset-x-auto sm:end-6 sm:bottom-6 sm:max-w-sm">
+          <div className="paper-card rounded-[8px] p-4">
+            <p className="text-[12.5px] leading-relaxed text-ink/80">{t.cookie.text}</p>
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => chooseCookie('accepted')}
+                className="focus-ring h-9 flex-1 rounded-full bg-wine text-[12.5px] font-medium text-paper"
+              >
+                {t.cookie.accept}
+              </button>
+              <button
+                type="button"
+                onClick={() => chooseCookie('declined')}
+                className="focus-ring h-9 flex-1 rounded-full border border-line text-[12.5px] font-medium text-mute"
+              >
+                {t.cookie.decline}
+              </button>
             </div>
           </div>
         </div>
-      ) : null}
+      )}
+
+      {legal && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/45 p-0 sm:items-center sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLegal(null)}
+        >
+          <div
+            className="max-h-[82vh] w-full max-w-lg overflow-y-auto rounded-t-[10px] bg-paper p-6 sm:rounded-[10px]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <h2 className="font-display text-[24px] tracking-[-0.02em]">
+                {legal === 'privacy' ? t.legal.privacyTitle : legal === 'terms' ? t.legal.termsTitle : t.legal.cookiesTitle}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setLegal(null)}
+                aria-label={t.legal.close}
+                className="focus-ring grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line text-mute"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <p className="mt-4 text-[13.5px] leading-[1.75] text-mute">
+              {legal === 'privacy' ? t.legal.privacyBody : legal === 'terms' ? t.legal.termsBody : t.legal.cookiesBody}
+            </p>
+            <button
+              type="button"
+              onClick={() => setLegal(null)}
+              className="focus-ring mt-6 h-10 w-full rounded-full bg-wine text-[13px] font-medium text-paper"
+            >
+              {t.legal.close}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
